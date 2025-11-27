@@ -1,8 +1,8 @@
 import {syntaxTree} from "@codemirror/language";
 import {EditorView} from "@codemirror/view"
 import {Diagnostic} from "@codemirror/lint";
-import {SyntaxNode, SyntaxNodeRef} from "@lezer/common"
-import {within} from "./utils";
+import {SyntaxNode} from "@lezer/common"
+import {renderedChar, within} from "./utils";
 import {getDirectiveParams} from "./directives";
 
 export default function getLintDiagnostics(view: EditorView): readonly Diagnostic[] {
@@ -87,18 +87,18 @@ function checkDeclarationsAndUsage(view: EditorView, diagnostics: Diagnostic[]) 
         enter: (node) => {
             if (["Slash", "Underscore"].includes(node.name) && templates.has("letters"))
                 templates.get("letters")!.used = true;
-            else if (node.name === "WhenClause") {
-                const nameNodes = node.node.getChildren("Chars");
-                const names = nameNodes.map(n => view.state.sliceDoc(n.from, n.to));
-                for (const name of names) {
-                    if (options.has(name)) options.get(name)!.used = true;
-                    else diagnostics.push({
+            else if (node.name === "WhenChars") {
+                const name = view.state.sliceDoc(node.from, node.to);
+                if (options.has(name))
+                    options.get(name)!.used = true;
+                else if (!/^[\\`]?(['"\[{/]|[.-]?[0-9])|^`?(true|false)`?$/.test(name))
+                    diagnostics.push({
                         from: node.from,
                         to: node.to,
                         severity: "error",
                         message: `Option ${name} is not defined`
                     });
-                }
+                return false;
             }
             else if (["Directive", "Template", "Substitution", "Option"].includes(node.name)) {
                 const nameNode = node.node.getChild("Chars");
@@ -198,23 +198,35 @@ function verifyDirectives(view: EditorView, diagnostics: Diagnostic[]) {
 function verifyQuantifierRangeOrder(view: EditorView, diagnostics: Diagnostic[]) {
     syntaxTree(view.state).iterate({
         enter: (node) => {
-            if (node.name !== "Quantifier") return true;
-            const numberNodes = node.node.getChildren("Number");
-            if (numberNodes.length !== 2) return true;
-            const from = parseInt(view.state.sliceDoc(numberNodes[0].from, numberNodes[0].to), 10);
-            const to = parseInt(view.state.sliceDoc(numberNodes[1].from, numberNodes[1].to), 10);
-            if (from > to) diagnostics.push({
-                from: node.from,
-                to: node.to,
-                severity: "error",
-                message: `Quantifier range start ${from} cannot be greater than end ${to}`
-            });
-            else if (from === to) diagnostics.push({
-                from: node.from,
-                to: node.to,
-                severity: "warning",
-                message: `Quantifier range start ${from} equals to end`
-            });
+            if (node.name === "Quantifier") {
+                const numberNodes = node.node.getChildren("Number");
+                if (numberNodes.length !== 2) return true;
+                const from = parseInt(view.state.sliceDoc(numberNodes[0].from, numberNodes[0].to), 10);
+                const to = parseInt(view.state.sliceDoc(numberNodes[1].from, numberNodes[1].to), 10);
+                if (from > to) diagnostics.push({
+                    from: node.from,
+                    to: node.to,
+                    severity: "error",
+                    message: `Quantifier range start ${from} cannot be greater than end ${to}`
+                });
+                else if (from === to) diagnostics.push({
+                    from: node.from,
+                    to: node.to,
+                    severity: "warning",
+                    message: `Quantifier range start ${from} equals to end`
+                });
+            }
+            else if (node.name === "Range") {
+                const [from, to] = view.state.sliceDoc(node.from, node.to).split("-");
+                const left = renderedChar(from).charCodeAt(0);
+                const right = renderedChar(to).charCodeAt(0);
+                if (left > right) diagnostics.push({
+                    from: node.from,
+                    to: node.to,
+                    severity: "error",
+                    message: `Range start ${from} cannot be greater than end ${to}`
+                });
+            }
         }
     });
 }

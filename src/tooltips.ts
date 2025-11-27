@@ -4,7 +4,7 @@ import {EditorState} from "@codemirror/state"
 import {highlightTree, tags} from "@lezer/highlight";
 import {highlightStyle} from "./highlighting";
 import {coloredSpan, highlightedNode, within} from "./utils";
-import {SyntaxNode, SyntaxNodeRef} from "@lezer/common";
+import {SyntaxNode} from "@lezer/common";
 
 export default function getTooltips(view: EditorView, pos: number, side: -1 | 1) {
     const node = syntaxTree(view.state).resolveInner(pos, side);
@@ -79,6 +79,37 @@ export default function getTooltips(view: EditorView, pos: number, side: -1 | 1)
             end: node.to,
             above: true,
             create: (): TooltipView => ( {dom: highlightedNode(view, expr)} )
+        };
+    }
+    else if (within(node, "Escape")) {
+        const text = view.state.sliceDoc(node.from, node.to).slice(1);
+        let html = document.createElement("div");
+        if (text.startsWith("u") && text.length === 5)
+            html.append(coloredSpan(view, tags.string, String.fromCharCode(parseInt(text.slice(1), 16))));
+        else if (text === "d") {
+            html.append(coloredSpan(view, tags.angleBracket, "<"));
+            html.append(coloredSpan(view, tags.definitionOperator, "0-9"));
+            html.append(coloredSpan(view, tags.angleBracket, ">"));
+        } else if (text === "D") {
+            html.append(coloredSpan(view, tags.logicOperator, "~"));
+            html.append(coloredSpan(view, tags.angleBracket, "<"));
+            html.append(coloredSpan(view, tags.definitionOperator, "0-9"));
+            html.append(coloredSpan(view, tags.angleBracket, ">"));
+        } else if (text === "s") {
+            html.append(coloredSpan(view, tags.angleBracket, "<"));
+            html.append(coloredSpan(view, tags.character, "\\r\\n\\t\\f\\v "));
+            html.append(coloredSpan(view, tags.angleBracket, ">"));
+        } else if (text === "S") {
+            html.append(coloredSpan(view, tags.logicOperator, "~"));
+            html.append(coloredSpan(view, tags.angleBracket, "<"));
+            html.append(coloredSpan(view, tags.character, "\\r\\n\\t\\f\\v "));
+            html.append(coloredSpan(view, tags.angleBracket, ">"));
+        }
+        if (html.hasChildNodes()) return {
+            pos: node.from,
+            end: node.to,
+            above: true,
+            create: (): TooltipView => ( {dom: html} )
         };
     }
     return null;

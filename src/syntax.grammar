@@ -4,7 +4,7 @@ line {
     | lf
 }
 
-@precedence { more, diff, not, quantified, and @right, or @right }
+@precedence { more, diff, not, quantified, compare, equals, and @right, or @right }
 @skip { ws | Comment }
 @detectDelim
 
@@ -21,7 +21,7 @@ literalRhs {
 }
 @skip {} {
     string  { "`" (stringContent | stringEscape)* stringEnd }
-    OrGroup_ { "<" (charsetChar | Range | charsetEscape)* charsetEnd }
+    OrGroup { "<" (Range | charsetChar | charsetEscape)+ charsetEnd }
 }
 @local tokens {
     stringEnd                   { "`" }
@@ -31,9 +31,9 @@ literalRhs {
 }
 @local tokens {
     charsetEnd                  { ">" }
-    Range                       { charsetChar "-" charsetChar }
+    Range                       { (charsetChar | charsetEscape) "-" (charsetChar | charsetEscape) }
     charsetEscape[@name=Escape] { "\\" _ }
-    charsetChar[@name=Chars]    { ![\r\n] }
+    charsetChar[@name=Chars]    { ![\r\n$.'"] }
     @precedence { charsetEnd, charsetEscape, Range, charsetChar }
 }
 
@@ -59,7 +59,7 @@ term {
     | Difference        { term "-" !diff term }
     | Not               { "~" term !not }
     | quantification    { term !quantified Quantifier }
-    | OrGroup           { "<" Chars ">" }
+    | OrGroup
     | Substitution      { "{" Chars "}" }
     | Underscore        { "_" }
     | Caret             { "^" }
@@ -82,9 +82,11 @@ rhs {
 when {
     group   { "(" when ")" }
     | WhenNot[@name=Not]    { "~" when !not }
+    | Comparison            { when ("<" | ">") "="? !compare when }
+    | Equality              { when "~"? "=" !equals when }
     | And                   { when !and "&" when }
     | WhenOr[@name=Or]      { when !or "|" when }
-    | Chars
+    | WhenChars             { Chars }
 }
 
 @tokens {

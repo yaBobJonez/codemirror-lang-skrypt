@@ -33,3 +33,15 @@ export const highlightedNode = (view: EditorView, node: SyntaxNode) => {
     );
     return container;
 }
+
+export const renderedChar = (text: string) => {
+    if (/^\\u[0-9a-fA-F]{4}$/.test(text))
+        return String.fromCharCode(parseInt(text.slice(2), 16));
+    if (text === "\\r") return "\r";
+    if (text === "\\n") return "\n";
+    if (text === "\\t") return "\t";
+    if (text === "\\0") return "\0";
+    if (text === "\\\\") return "\\";
+    if (/^\\/.test(text)) return text.slice(1);
+    return text;
+}
