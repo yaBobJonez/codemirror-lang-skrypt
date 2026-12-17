@@ -1,12 +1,11 @@
 # Skrypt extension for CodeMirror 6
 
-Skrypt is a domain-specific text transformation language, designed to facilitate pattern-based transliteration and
-transcription. This package aims to provide the Skrypt language support for the [CodeMirror](https://codemirror.net/)
-editor. It includes:
+[Skrypt](https://github.com/yaBobJonez/Skrypt) is a domain-specific text transformation language, designed to facilitate pattern-based transliteration and transcription.
+This package aims to provide Skrypt language support for the [CodeMirror](https://codemirror.net/) editor. It includes:
 
 - Syntax highlighting (with a custom style)
 - Options autocompletion
-- Expression values hover tooltips
+- Expression value hover tooltips
 - Basic linting:
   - Incorrect syntax
   - Undefined option and template usage
@@ -41,13 +40,12 @@ new EditorView({
 
 ## Development
 
-Due to the lack of time and advanced knowledge of the CodeMirror libraries, this package does not include any automated
-tests, so it's necessary that you test it manually on an editor view instance. Whether you want to build the package
-for your personal needs, or you want to contribute (thank you!), you can do it by:
+Automated tests are not yet included in this package, so changes should be verified manually against a live EditorView instance.
+To build the package locally or contribute:
 
-1. Cloning the repository: `git clone https://github.com/yaBobJonez/codemirror-lang-skrypt`
-2. Installing the dependencies: `npm install`
-3. Preparing a dist using Rollup: `npm run prepare`
+1. Clone the repository: `git clone https://github.com/yaBobJonez/codemirror-lang-skrypt`
+2. Install the dependencies: `npm install`
+3. Prepare a dist using Rollup: `npm run prepare`
 
 ## License
 
